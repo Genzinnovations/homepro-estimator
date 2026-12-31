@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HomePro Estimator — Dynamic Remodel & Trade Cost Engine</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --panel: #111827;
+      --border: #1f2937;
+      --accent: #10b981;
+      --accent-hover: #059669;
+      --amber: #f59e0b;
+      --text: #f9fafb;
+      --muted: #9ca3af;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 24px; min-height: 100vh; }
+    .container { max-width: 1050px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--accent); padding-bottom: 16px; margin-bottom: 24px; }
+    h1 { font-size: 24px; font-weight: 800; color: var(--accent); display: flex; align-items: center; gap: 8px; }
+    .badge { background: #374151; color: var(--accent); font-size: 11px; padding: 4px 8px; border-radius: 4px; text-transform: uppercase; font-weight: 700; border: 1px solid var(--accent); }
+    .layout { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 24px; }
+    @media(max-width: 850px) { .layout { grid-template-columns: 1fr; } }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 20px; margin-bottom: 20px; }
+    .card h2 { font-size: 15px; font-weight: 700; color: var(--accent); margin-bottom: 14px; text-transform: uppercase; letter-spacing: 0.5px; }
+    label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    input, select { width: 100%; background: #030712; border: 1px solid var(--border); border-radius: 6px; color: #fff; padding: 9px 12px; font-size: 14px; margin-bottom: 12px; }
+    input:focus, select:focus { border-color: var(--accent); outline: none; }
+    .cost-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .summary-box { background: #064e3b; border: 1px solid var(--accent); border-radius: 8px; padding: 18px; margin-top: 14px; }
+    .summary-row { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 14px; }
+    .summary-total { font-size: 22px; font-weight: 800; color: #fff; border-top: 1px solid rgba(255,255,255,0.2); padding-top: 10px; margin-top: 10px; }
+    button { background: var(--accent); color: #000; font-weight: 700; border: none; border-radius: 6px; padding: 12px 20px; font-size: 14px; cursor: pointer; transition: 0.2s; width: 100%; }
+    button:hover { background: var(--accent-hover); }
+    button.outline { background: transparent; color: var(--accent); border: 1px solid var(--accent); margin-top: 8px; }
+    button.outline:hover { background: rgba(16, 185, 129, 0.1); }
+    @media print {
+      body { background: #fff !important; color: #000 !important; }
+      .card, input, select { background: #fff !important; color: #000 !important; border: 1px solid #ccc !important; }
+      button, header .badge { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>HomePro Estimator <span class="badge">PRO EDITION</span></h1>
+        <p style="color: var(--muted); font-size: 13px; margin-top: 4px;">Dynamic Residential Remodel & Trade Cost Estimating Suite</p>
+      </div>
+      <div>
+        <button onclick="window.print()" style="width: auto; padding: 8px 16px;">🖨️ Export PDF Proposal</button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <div>
+        <!-- Project & Client Specs -->
+        <div class="card">
+          <h2>1. Project & Client Details</h2>
+          <div class="cost-grid">
+            <div>
+              <label>Client Name</label>
+              <input type="text" id="clientName" value="Robert & Sarah Jenkins">
+            </div>
+            <div>
+              <label>Project Scope / Room</label>
+              <select id="projectType" onchange="recalc()">
+                <option value="kitchen">Kitchen Gut Remodel</option>
+                <option value="bathroom">Master Bathroom Renovation</option>
+                <option value="flooring">Hardwood & Tile Installation</option>
+                <option value="paint">Full Interior/Exterior Paint</option>
+                <option value="deck">Custom Outdoor Living / Deck</option>
+              </select>
+            </div>
+          </div>
+          <div class="cost-grid">
+            <div>
+              <label>Square Footage (Sq Ft)</label>
+              <input type="number" id="sqft" value="320" oninput="recalc()">
+            </div>
+            <div>
+              <label>Finish Quality Tier</label>
+              <select id="finishTier" onchange="recalc()">
+                <option value="standard">Standard Grade (Builder Spec)</option>
+                <option value="premium" selected>Premium Grade (Quartz / Custom Tile)</option>
+                <option value="luxury">Luxury Architectural (Custom Millwork)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Trade Line Items & Labor -->
+        <div class="card">
+          <h2>2. Direct Costs & Labor Hours</h2>
+          <div class="cost-grid">
+            <div>
+              <label>Rough Materials ($)</label>
+              <input type="number" id="roughMat" value="3800" oninput="recalc()">
+            </div>
+            <div>
+              <label>Finish Materials & Fixtures ($)</label>
+              <input type="number" id="finishMat" value="6400" oninput="recalc()">
+            </div>
+          </div>
+          <div class="cost-grid">
+            <div>
+              <label>Estimated Crew Hours</label>
+              <input type="number" id="laborHours" value="95" oninput="recalc()">
+            </div>
+            <div>
+              <label>Loaded Hourly Labor Rate ($/hr)</label>
+              <input type="number" id="hourlyRate" value="65" oninput="recalc()">
+            </div>
+          </div>
+          <div class="cost-grid">
+            <div>
+              <label>Subcontractors (Plumbing/Electric/HVAC) ($)</label>
+              <input type="number" id="subCosts" value="2800" oninput="recalc()">
+            </div>
+            <div>
+              <label>Permits, Dumpsters & Disposal ($)</label>
+              <input type="number" id="permitDumpster" value="950" oninput="recalc()">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Financial Summary & Profit Markup -->
+      <div>
+        <div class="card">
+          <h2>3. Markup, Contingency & Profit</h2>
+          <label>Material Markup (%): <span id="markupVal" style="color:var(--accent); font-weight:700;">20%</span></label>
+          <input type="range" id="materialMarkup" min="5" max="40" value="20" oninput="recalc()" style="margin-bottom:14px;">
+          <label>Overhead & Profit (O&P) Margin (%): <span id="opVal" style="color:var(--accent); font-weight:700;">25%</span></label>
+          <input type="range" id="opMargin" min="10" max="50" value="25" oninput="recalc()" style="margin-bottom:14px;">
+          <label>Unexpected Contingency Buffer (%): <span id="contingencyVal" style="color:var(--amber); font-weight:700;">10%</span></label>
+          <input type="range" id="contingency" min="0" max="20" value="10" oninput="recalc()">
+
+          <div class="summary-box">
+            <div class="summary-row"><span>Total Direct Cost:</span><span id="dispDirect">$0.00</span></div>
+            <div class="summary-row"><span>Material Markup:</span><span id="dispMarkup">$0.00</span></div>
+            <div class="summary-row"><span>Contingency Reserve:</span><span id="dispCont">$0.00</span></div>
+            <div class="summary-row"><span>Gross Profit Margin:</span><span id="dispProfit" style="color:#34d399; font-weight:700;">$0.00</span></div>
+            <div class="summary-row summary-total"><span>Total Client Bid:</span><span id="dispTotal" style="color:var(--accent);">$0.00</span></div>
+          </div>
+          <button style="margin-top:16px;" onclick="saveBid()">💾 Save Bid to Local Storage</button>
+          <button class="outline" onclick="window.print()">📄 Print Client Proposal</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function recalc() {
+      const rough = parseFloat(document.getElementById('roughMat').value) || 0;
+      const finish = parseFloat(document.getElementById('finishMat').value) || 0;
+      const hours = parseFloat(document.getElementById('laborHours').value) || 0;
+      const rate = parseFloat(document.getElementById('hourlyRate').value) || 0;
+      const subs = parseFloat(document.getElementById('subCosts').value) || 0;
+      const permits = parseFloat(document.getElementById('permitDumpster').value) || 0;
+
+      const matMarkupPct = parseFloat(document.getElementById('materialMarkup').value);
+      const opPct = parseFloat(document.getElementById('opMargin').value);
+      const contPct = parseFloat(document.getElementById('contingency').value);
+
+      document.getElementById('markupVal').innerText = matMarkupPct + '%';
+      document.getElementById('opVal').innerText = opPct + '%';
+      document.getElementById('contingencyVal').innerText = contPct + '%';
+
+      const totalMaterials = rough + finish;
+      const laborTotal = hours * rate;
+      const directCosts = totalMaterials + laborTotal + subs + permits;
+
+      const markupDollars = totalMaterials * (matMarkupPct / 100);
+      const contingencyDollars = directCosts * (contPct / 100);
+      const subtotalBeforeProfit = directCosts + markupDollars + contingencyDollars;
+      const profitDollars = subtotalBeforeProfit * (opPct / 100);
+      const finalBid = subtotalBeforeProfit + profitDollars;
+
+      document.getElementById('dispDirect').innerText = '$' + directCosts.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+      document.getElementById('dispMarkup').innerText = '$' + markupDollars.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+      document.getElementById('dispCont').innerText = '$' + contingencyDollars.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+      document.getElementById('dispProfit').innerText = '$' + profitDollars.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+      document.getElementById('dispTotal').innerText = '$' + finalBid.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    }
+    function saveBid() {
+      const bid = {
+        client: document.getElementById('clientName').value,
+        type: document.getElementById('projectType').value,
+        sqft: document.getElementById('sqft').value,
+        total: document.getElementById('dispTotal').innerText,
+        date: new Date().toLocaleDateString()
+      };
+      localStorage.setItem('homepro_last_bid', JSON.stringify(bid));
+      alert('✅ Client Bid Saved to Local Machine!');
+    }
+    recalc();
+  </script>
+</body>
+</html>
