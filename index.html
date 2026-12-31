@@ -154,17 +154,24 @@
   </div>
 
   <script>
-    function recalc() {
-      const rough = parseFloat(document.getElementById('roughMat').value) || 0;
-      const finish = parseFloat(document.getElementById('finishMat').value) || 0;
-      const hours = parseFloat(document.getElementById('laborHours').value) || 0;
-      const rate = parseFloat(document.getElementById('hourlyRate').value) || 0;
-      const subs = parseFloat(document.getElementById('subCosts').value) || 0;
-      const permits = parseFloat(document.getElementById('permitDumpster').value) || 0;
+    // Defensive sanitizer: guarantees positive numbers and guards against NaN / invalid strings
+    function sanitizeNum(val) {
+      const parsed = parseFloat(val);
+      if (isNaN(parsed) || !isFinite(parsed) || parsed < 0) return 0;
+      return parsed;
+    }
 
-      const matMarkupPct = parseFloat(document.getElementById('materialMarkup').value);
-      const opPct = parseFloat(document.getElementById('opMargin').value);
-      const contPct = parseFloat(document.getElementById('contingency').value);
+    function recalc() {
+      const rough = sanitizeNum(document.getElementById('roughMat').value);
+      const finish = sanitizeNum(document.getElementById('finishMat').value);
+      const hours = sanitizeNum(document.getElementById('laborHours').value);
+      const rate = sanitizeNum(document.getElementById('hourlyRate').value);
+      const subs = sanitizeNum(document.getElementById('subCosts').value);
+      const permits = sanitizeNum(document.getElementById('permitDumpster').value);
+
+      const matMarkupPct = sanitizeNum(document.getElementById('materialMarkup').value);
+      const opPct = sanitizeNum(document.getElementById('opMargin').value);
+      const contPct = sanitizeNum(document.getElementById('contingency').value);
 
       document.getElementById('markupVal').innerText = matMarkupPct + '%';
       document.getElementById('opVal').innerText = opPct + '%';
